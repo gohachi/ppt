@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090d1a" />
+  <meta name="description" content="AI Agent의 외부 서비스 연결과 실제 작업 수행을 위한 첫 번째 실습 과제: GitHub Publishing과 Outlook Mail." />
+  <title>AI Agent 실습 과제 | Connect · Publish · Communicate</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090d1a;
+      --panel: rgba(18, 25, 47, .78);
+      --panel-strong: rgba(22, 31, 58, .94);
+      --line: rgba(167, 186, 255, .16);
+      --text: #f4f6ff;
+      --muted: #aab4d0;
+      --soft: #7986a9;
+      --cyan: #62e6ed;
+      --blue: #7297ff;
+      --violet: #b18aff;
+      --green: #74e5b2;
+      --orange: #ffc27a;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .34);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 15% 5%, rgba(74, 114, 255, .23), transparent 35%),
+        radial-gradient(ellipse at 86% 13%, rgba(155, 91, 255, .18), transparent 32%),
+        radial-gradient(ellipse at 75% 75%, rgba(38, 195, 204, .10), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+      line-height: 1.65;
+      letter-spacing: -.018em;
+    }
+
+    a { color: inherit; }
+    .page-shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 0; color: var(--muted); font-size: 13px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 750; letter-spacing: .02em; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--cyan), var(--blue) 55%, var(--violet));
+      color: #07101f; font-size: 16px; box-shadow: 0 5px 24px rgba(98, 230, 237, .22);
+    }
+    .top-tag { border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; background: rgba(255,255,255,.035); }
+
+    .hero { padding: 76px 0 52px; position: relative; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; padding: 7px 12px;
+      border: 1px solid rgba(98,230,237,.28); border-radius: 999px;
+      background: rgba(98,230,237,.075); color: var(--cyan); font-size: 12px;
+      font-weight: 750; letter-spacing: .13em; text-transform: uppercase;
+    }
+    .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+    h1 {
+      max-width: 880px; margin: 24px 0 18px; font-size: clamp(42px, 7vw, 76px);
+      line-height: 1.08; letter-spacing: -.065em; font-weight: 850;
+    }
+    .gradient-text {
+      background: linear-gradient(100deg, #f7fbff 3%, #83f0ec 38%, #8da9ff 70%, #c8a6ff 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero-copy { max-width: 690px; margin: 0; color: var(--muted); font-size: clamp(16px, 2vw, 19px); }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+    .meta-chip { display: flex; align-items: center; gap: 8px; padding: 9px 13px; background: rgba(255,255,255,.045); border: 1px solid var(--line); border-radius: 12px; color: #d6def6; font-size: 13px; }
+    .meta-chip span { color: var(--cyan); }
+
+    .overview {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0 76px;
+    }
+    .overview-card {
+      position: relative; overflow: hidden; padding: 22px; border: 1px solid var(--line);
+      border-radius: 20px; background: linear-gradient(145deg, rgba(24,35,66,.82), rgba(14,20,39,.75));
+      box-shadow: var(--shadow);
+    }
+    .overview-card::after { content: ""; position: absolute; width: 170px; height: 170px; border-radius: 50%; right: -75px; top: -90px; filter: blur(2px); opacity: .18; }
+    .overview-card.github::after { background: var(--cyan); }
+    .overview-card.outlook::after { background: var(--violet); }
+    .overview-head { display: flex; align-items: center; gap: 13px; margin-bottom: 9px; }
+    .service-icon { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 14px; font-size: 22px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.11); }
+    .overview-card h2 { margin: 0; font-size: 18px; }
+    .overview-card p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 22px; }
+    .section-kicker { color: var(--cyan); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h2.section-title { margin: 5px 0 0; font-size: clamp(27px, 4vw, 38px); line-height: 1.2; letter-spacing: -.045em; }
+    .section-desc { max-width: 430px; color: var(--muted); font-size: 14px; margin: 0; }
+
+    .mission {
+      position: relative; margin: 0 0 28px; padding: 30px; border: 1px solid var(--line);
+      border-radius: var(--radius); background: linear-gradient(150deg, rgba(21,30,57,.94), rgba(12,18,35,.94));
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .mission::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(180deg, var(--cyan), var(--blue)); }
+    .mission.outlook-mission::before { background: linear-gradient(180deg, var(--violet), #718cff); }
+    .mission-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+    .mission-number { display: inline-block; margin-bottom: 8px; color: var(--cyan); font-size: 12px; font-weight: 850; letter-spacing: .15em; }
+    .outlook-mission .mission-number { color: var(--violet); }
+    .mission h3 { margin: 0 0 8px; font-size: clamp(23px, 3vw, 31px); line-height: 1.25; letter-spacing: -.04em; }
+    .mission-lead { margin: 0; color: var(--muted); max-width: 720px; }
+    .mission-pill { white-space: nowrap; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(98,230,237,.25); color: var(--cyan); background: rgba(98,230,237,.07); font-size: 12px; font-weight: 750; }
+    .outlook-mission .mission-pill { color: #c4a6ff; border-color: rgba(177,138,255,.3); background: rgba(177,138,255,.08); }
+
+    .mission-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 18px; }
+    .subpanel { padding: 20px; border: 1px solid rgba(167,186,255,.13); border-radius: 17px; background: rgba(5,10,24,.31); }
+    .subpanel h4 { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; font-size: 15px; }
+    .subpanel h4 .mini-icon { color: var(--cyan); }
+    .outlook-mission .subpanel h4 .mini-icon { color: var(--violet); }
+    .steps { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+    .steps li { display: grid; grid-template-columns: 27px 1fr; gap: 10px; color: #dbe2f6; font-size: 14px; }
+    .steps li::before {
+      counter-increment: step; content: counter(step, decimal-leading-zero); display: grid; place-items: center;
+      width: 27px; height: 27px; border-radius: 9px; color: var(--cyan); background: rgba(98,230,237,.10);
+      font-size: 10px; font-weight: 850;
+    }
+    .outlook-mission .steps li::before { color: #c4a6ff; background: rgba(177,138,255,.11); }
+    .steps strong { color: #fff; font-weight: 750; }
+    .steps small { display: block; margin-top: 2px; color: var(--soft); font-size: 12px; }
+
+    .benefits { display: grid; gap: 10px; }
+    .benefit { display: grid; grid-template-columns: 35px 1fr; gap: 10px; align-items: start; }
+    .benefit-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 11px; background: rgba(98,230,237,.09); color: var(--cyan); font-size: 16px; }
+    .outlook-mission .benefit-icon { color: #c4a6ff; background: rgba(177,138,255,.11); }
+    .benefit strong { display: block; margin: 0 0 2px; font-size: 14px; }
+    .benefit p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+    .deliverable { margin-top: 18px; padding: 18px 20px; border-radius: 16px; background: linear-gradient(100deg, rgba(98,230,237,.095), rgba(114,151,255,.07)); border: 1px solid rgba(98,230,237,.18); }
+    .outlook-mission .deliverable { background: linear-gradient(100deg, rgba(177,138,255,.10), rgba(114,151,255,.07)); border-color: rgba(177,138,255,.2); }
+    .deliverable-label { color: var(--cyan); font-size: 11px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+    .outlook-mission .deliverable-label { color: #c4a6ff; }
+    .deliverable p { margin: 5px 0 0; color: #edf2ff; font-size: 14px; }
+
+    .url-box { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 12px 13px; border: 1px solid rgba(98,230,237,.18); border-radius: 12px; background: rgba(4,9,20,.52); }
+    .url-box code { flex: 1; min-width: 0; color: #9ceff0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+    .copy-btn { flex: 0 0 auto; padding: 7px 10px; border: 1px solid rgba(98,230,237,.28); border-radius: 9px; background: rgba(98,230,237,.10); color: #d8ffff; font-size: 11px; font-weight: 750; cursor: pointer; transition: .2s ease; }
+    .copy-btn:hover { background: rgba(98,230,237,.2); transform: translateY(-1px); }
+
+    .submission { margin: 72px 0 30px; padding: 30px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(130deg, rgba(29,42,76,.76), rgba(17,23,44,.83)); }
+    .submission h2 { margin: 0 0 8px; font-size: 27px; letter-spacing: -.04em; }
+    .submission > p { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+    .submit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .submit-item { display: flex; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: rgba(4,9,20,.3); }
+    .submit-icon { color: var(--green); font-size: 18px; }
+    .submit-item strong { display: block; font-size: 13px; }
+    .submit-item span { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+
+    .security-note { display: flex; align-items: flex-start; gap: 13px; margin: 18px 0 80px; padding: 18px 20px; border: 1px solid rgba(255,194,122,.22); border-radius: 16px; background: rgba(255,194,122,.055); }
+    .security-note .shield { color: var(--orange); font-size: 20px; }
+    .security-note strong { display: block; margin-bottom: 4px; color: #ffdaa8; font-size: 13px; }
+    .security-note p { margin: 0; color: #c8c4bd; font-size: 12px; }
+    footer { padding: 24px 0 34px; border-top: 1px solid rgba(167,186,255,.10); color: var(--soft); font-size: 11px; text-align: center; }
+
+    @media (max-width: 760px) {
+      .page-shell { width: min(100% - 28px, 600px); }
+      .topbar { padding: 18px 0; }
+      .hero { padding: 52px 0 38px; }
+      .overview { grid-template-columns: 1fr; margin-bottom: 56px; }
+      .section-heading { display: block; }
+      .section-desc { margin-top: 12px; }
+      .mission { padding: 22px 18px; }
+      .mission-top { display: block; }
+      .mission-pill { display: inline-block; margin-top: 14px; }
+      .mission-grid { grid-template-columns: 1fr; }
+      .submit-grid { grid-template-columns: 1fr; }
+      .submission { padding: 23px 18px; }
+      .url-box { align-items: flex-start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">✦</span><span>AGENT FIELD LAB</span></div>
+      <div class="top-tag">MISSION 01 · FOUNDATION</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> AI AGENT PRACTICAL CHALLENGE</div>
+        <h1>AI에게 <span class="gradient-text">온라인 도구</span>를 연결하라.</h1>
+        <p class="hero-copy">
+          대화만 하는 AI에서 한 단계 더 나아가자. 외부 서비스에 연결하고, 실제 파일을 게시하고,
+          이메일을 주고받는 작은 자동화 경험을 직접 만들어보는 첫 번째 실습 과제다.
+        </p>
+        <div class="hero-meta">
+          <div class="meta-chip"><span>01</span> GitHub Publishing</div>
+          <div class="meta-chip"><span>02</span> Outlook Mail</div>
+          <div class="meta-chip"><span>✓</span> 실제 동작 결과 제출</div>
+        </div>
+      </section>
+
+      <section class="overview" aria-label="과제 개요">
+        <article class="overview-card github">
+          <div class="overview-head"><div class="service-icon">⌘</div><h2>GitHub 연결</h2></div>
+          <p>AI가 HTML 파일을 직접 만들고 Repository에 업로드한다. 완성된 결과물은 공개 URL로 공유한다.</p>
+        </article>
+        <article class="overview-card outlook">
+          <div class="overview-head"><div class="service-icon">✉</div><h2>Outlook 연결</h2></div>
+          <p>AI가 전용 메일 계정을 연결하고, 자기 자신에게 테스트 메일을 보내 실제 송수신을 확인한다.</p>
+        </article>
+      </section>
+
+      <section aria-labelledby="missions-title">
+        <div class="section-heading">
+          <div>
+            <div class="section-kicker">Two missions</div>
+            <h2 class="section-title" id="missions-title">이번에 완료할 두 가지 과제</h2>
+          </div>
+          <p class="section-desc">각 과제는 계정 생성에서 끝나지 않는다. AI Agent가 연결된 서비스를 이용해 실제 작업을 완료해야 한다.</p>
+        </div>
+
+        <article class="mission github-mission">
+          <div class="mission-top">
+            <div>
+              <div class="mission-number">MISSION 01 / PUBLISH</div>
+              <h3>GitHub 계정을 연결하고<br>나만의 HTML 페이지를 공개하라.</h3>
+              <p class="mission-lead">새 GitHub 계정을 만들고 AI Agent와 연결한다. 주제와 내용은 자유롭게 정하되, AI가 생성한 HTML 파일을 GitHub에 업로드하고 실제 공개 페이지까지 배포한다.</p>
+            </div>
+            <div class="mission-pill">결과물: 공개 웹페이지 1개</div>
+          </div>
+
+          <div class="mission-grid">
+            <div class="subpanel">
+              <h4><span class="mini-icon">▤</span> 수행 단계</h4>
+              <ol class="steps">
+                <li><div><strong>GitHub 계정 생성</strong><small>과제용 계정을 새로 만들고 이메일 인증을 완료한다.</small></div></li>
+                <li><div><strong>Repository 생성 및 연결</strong><small>공개 Repository를 만들고 AI Agent가 필요한 범위에서 접근하도록 연결한다.</small></div></li>
+                <li><div><strong>HTML 파일 생성 및 업로드</strong><small>AI가 자유로운 주제로 단일 HTML 파일을 만들고 Repository에 업로드한다.</small></div></li>
+                <li><div><strong>GitHub Pages 활성화</strong><small>Repository의 Settings → Pages에서 배포를 설정하고 페이지가 열리는지 확인한다.</small></div></li>
+                <li><div><strong>공개 URL 공유</strong><small>다른 사람이 로그인 없이 접속할 수 있는 페이지 주소를 제출한다.</small></div></li>
+              </ol>
+            </div>
+            <div class="subpanel">
+              <h4><span class="mini-icon">✦</span> 이 연결로 얻는 것</h4>
+              <div class="benefits">
+                <div class="benefit"><div class="benefit-icon">◎</div><div><strong>무료 Publishing 도구</strong><p>별도 서버나 도메인 없이 정적 웹페이지를 공개할 수 있다. 이후 AI가 만든 보고서·안내 페이지·간단한 웹 도구를 공유할 수 있다.</p></div></div>
+                <div class="benefit"><div class="benefit-icon">⌘</div><div><strong>코드 작성 및 버전 관리</strong><p>코드와 콘텐츠를 Repository에서 관리하고, Commit 이력으로 변경사항을 추적하거나 이전 버전으로 되돌릴 수 있다.</p></div></div>
+                <div class="benefit"><div class="benefit-icon">↗</div><div><strong>외부 공유 자동화</strong><p>AI가 파일을 생성하고 업로드한 뒤, 완성된 URL을 메신저나 이메일로 전달하는 흐름을 만들 수 있다.</p></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="deliverable">
+            <div class="deliverable-label">Required submission</div>
+            <p>브라우저에서 실제로 열리는 GitHub Pages URL 1개를 제출한다. Repository 주소가 아니라 HTML 페이지 주소여야 한다.</p>
+            <div class="url-box">
+              <code>https://&lt;github-username&gt;.github.io/&lt;repository-name&gt;/&lt;random-filename&gt;.html</code>
+              <button class="copy-btn" type="button" data-copy="https://&lt;github-username&gt;.github.io/&lt;repository-name&gt;/&lt;random-filename&gt;.html">형식 복사</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="mission outlook-mission">
+          <div class="mission-top">
+            <div>
+              <div class="mission-number">MISSION 02 / COMMUNICATE</div>
+              <h3>Outlook 계정을 연결하고<br>AI가 직접 테스트 메일을 보내게 하라.</h3>
+              <p class="mission-lead">새 Outlook 계정을 만들고 AI Agent에 연결한다. 연결 후 AI가 해당 계정으로 자기 자신에게 메일을 발송하고, 받은 편지함에서 정상 수신 여부를 확인한다.</p>
+            </div>
+            <div class="mission-pill">결과물: 송수신 확인</div>
+          </div>
+
+          <div class="mission-grid">
+            <div class="subpanel">
+              <h4><span class="mini-icon">▤</span> 수행 단계</h4>
+              <ol class="steps">
+                <li><div><strong>Outlook 계정 생성</strong><small>새 Microsoft 계정을 만들고 전용 이메일 주소를 확보한다.</small></div></li>
+                <li><div><strong>AI Agent와 계정 연결</strong><small>지원되는 Microsoft Graph 연동 또는 OAuth 인증 방식으로 필요한 권한을 승인한다.</small></div></li>
+                <li><div><strong>테스트 메일 작성 및 발송</strong><small>제목은 “AI Agent 연결 테스트”로 하고, 본문에는 연결 확인 메시지를 작성한다.</small></div></li>
+                <li><div><strong>받은 편지함에서 확인</strong><small>같은 Outlook 주소로 메일이 도착했는지 확인한다. 발신함 기록도 함께 확인한다.</small></div></li>
+                <li><div><strong>결과 공유</strong><small>사용한 이메일 주소와 메일 제목, 수신 확인 결과를 제출한다.</small></div></li>
+              </ol>
+            </div>
+            <div class="subpanel">
+              <h4><span class="mini-icon">✦</span> 이 연결로 얻는 것</h4>
+              <div class="benefits">
+                <div class="benefit"><div class="benefit-icon">✉</div><div><strong>이메일 기능 확보</strong><p>AI가 메일을 작성하고, 승인된 메일을 발송하거나 수신 메일을 확인·분류하는 기능으로 확장할 수 있다.</p></div></div>
+                <div class="benefit"><div class="benefit-icon">◇</div><div><strong>다른 사이트 가입에 활용</strong><p>AI Agent 전용 연락처로 사용할 수 있다. 서비스 가입 시 이메일 인증이나 알림 수신 주소로 활용할 수 있다.</p></div></div>
+                <div class="benefit"><div class="benefit-icon">▱</div><div><strong>OneDrive 저장공간 활용</strong><p>계정에 포함된 OneDrive를 파일 저장소로 활용할 수 있다. 문서·보고서·참고자료를 API나 동기화 도구로 저장하고 내려받을 수 있다.</p></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="deliverable">
+            <div class="deliverable-label">Required submission</div>
+            <p>Outlook 이메일 주소, 발송한 메일 제목, 자기 자신에게 정상 수신되었다는 확인 결과를 제출한다. 비밀번호나 인증 토큰은 제출하지 않는다.</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="submission" aria-labelledby="submission-title">
+        <div class="section-kicker">Definition of done</div>
+        <h2 id="submission-title">제출 체크리스트</h2>
+        <p>아래 네 항목이 모두 확인되면 이번 과제를 완료한 것으로 본다.</p>
+        <div class="submit-grid">
+          <div class="submit-item"><div class="submit-icon">✓</div><div><strong>GitHub 공개 페이지</strong><span>로그인하지 않은 브라우저에서도 HTML 페이지가 열린다.</span></div></div>
+          <div class="submit-item"><div class="submit-icon">✓</div><div><strong>GitHub 업로드 확인</strong><span>생성한 HTML 파일이 Repository에 실제로 존재한다.</span></div></div>
+          <div class="submit-item"><div class="submit-icon">✓</div><div><strong>Outlook 발신 확인</strong><span>AI Agent가 연결된 Outlook 계정으로 테스트 메일을 발송했다.</span></div></div>
+          <div class="submit-item"><div class="submit-icon">✓</div><div><strong>Outlook 수신 확인</strong><span>같은 계정의 받은 편지함에서 테스트 메일을 확인했다.</span></div></div>
+        </div>
+      </section>
+
+      <aside class="security-note">
+        <div class="shield">◈</div>
+        <div>
+          <strong>계정 및 인증정보 보안</strong>
+          <p>비밀번호, OAuth 토큰, Personal Access Token을 공개 Repository나 HTML 파일에 기록하지 않는다. GitHub는 필요한 Repository에 한정해 권한을 부여하고, Outlook은 필요한 메일 권한만 승인한다. 실제 외부인에게 메일을 보내는 기능은 초기에는 사람의 확인을 거치도록 한다.</p>
+        </div>
+      </aside>
+    </main>
+
+    <footer>AI AGENT FIELD LAB · CONNECT SERVICES, CREATE OUTPUT, VERIFY RESULTS.</footer>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-copy]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const value = button.getAttribute('data-copy').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
+        const original = button.textContent;
+        try {
+          await navigator.clipboard.writeText(value);
+          button.textContent = '복사 완료';
+        } catch (error) {
+          button.textContent = '복사 실패';
+        }
+        window.setTimeout(() => { button.textContent = original; }, 1600);
+      });
+    });
+  </script>
+</body>
+</html>
